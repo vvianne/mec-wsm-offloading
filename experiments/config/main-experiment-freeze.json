@@ -1,0 +1,192 @@
+{
+  "_status": "Main-experiment freeze, 20 Nov 2026 (author freeze; items tagged [PEMBIMBING] in the preregistration wait for the supervisor). Change only by a dated amendment in docs/praregistrasi-eksperimen-utama.md, then freeze_check.py --rehash. Check: python -I tools/tahap_c/freeze_check.py [RUN_DIR...] Amended 22 Nov 2026: object names, namespace mec-task-offloading, Service IPs (preregistration section 10). Amended 22 Nov 2026 (2): unversioned file names parameter-policy.json, service-target.json, results/main. Amended 24 Nov 2026: WSM (argmin, decisions identical), ratio-90 option B load (NORMAL/RECOVERY 30:30:30, HOTSPOT 70:10:10, 70u = 1.01 core), readiness probe timeout 20 s, scenarios S1 + S2 (researcher decision), new seeds, reserve-seed rule (preregistration section 10). Design numbers are copied from experiments/config/ratio90-design.json, which is itself frozen; a run that does not match both fails freeze_check. Amended 24 Nov 2026 (2): synthetic workload approved by the supervisor; SLO sensitivity tool frozen. Amended 27 Nov 2026: S1 URLLC only, session_order urllc + mixed, H6 offload direction tool (preregistration section 10). Amended 27 Nov 2026 (2): analysis tools only, S1 Holm family = URLLC (analyze_r90.restrict_holm), SLO sensitivity multipliers 1.5/2/3 (preregistration section 10). Amended 2 Dec 2026 (after all sessions): rename only, no logic change. Files ed_pod_*, ed_prelim_*, real_ed_dns_detect_bridge, isolated_ed_dns_integration_test -> wsm_* names; testbed objects mec-ed-* -> mec-wsm-*; comments and messages without the old method name. Log values (ED_DIAGNOSTIC, POD_ISOLATED_DNS_ED_DIAGNOSTIC) unchanged. identity is unchanged on purpose: it is the code that produced r90-r108 (preregistration section 10).",
+  "identity": {
+    "pod_code_commit": "fe13ebdcb49cd28730a982450538dbf9b247e5fd",
+    "pod_code_note": "code ConfigMap mec-ed-code (BUNDLE.json git_commit, built 23 Nov 11:24Z from GIT_HEAD) and the gnb-2 clone ~/skripsi-ed-mec/repos/mec-ed are both this commit; checked 24 Nov: all 17 ConfigMap files are identical (LF) to the repository. Later commits change laptop-side files only (drivers, checks, analysis, docs).",
+    "policy_file": "controller/parameter-policy.json",
+    "policy_sha256": "f4f0a0537218c15ffe7a2364f54247a53003121845e36503156ce345164c130d",
+    "controller_sha256": "3b21249c9c7225f79a7f94e5823b4ad23b80ae913f1b193bbef033c54d30aa55",
+    "target_config_file": "controller/service-target.json",
+    "target_config_sha256": "6fd19d57656e10b14341a250b6474651496e24ee52376ec24caae977a8e0f43f"
+  },
+  "controller": {
+    "form": "Pod mec-ed-controller on core-5g; DNS Pod mec-ed-dns and probe Pod mec-ed-probe on gnb-2; ns mec-task-offloading",
+    "confirm_rule": "any_candidate",
+    "weights": "uniform latency 0.5 / cpu 0.5 (legacy_weights) for all profiles, also in S2 (one route for the three profiles)",
+    "parameters": "as in policy_file: hysteresis 0.20, delta_abs 0.11, eps_raw 0.05, confirm_cycles 3, min_dwell_s 60, EWMA alpha 0.3, lat_ref_ms 5",
+    "decision": "Weighted Sum Model: argmin of the weighted cost, tie order LOCAL, NEIGHBOR, CORE (bf0ab3c; 0 mismatches against the earlier Dijkstra form, results/wsm-equivalence-20261123)"
+  },
+  "workload": {
+    "phase_schedule": "WARMUP:180,NORMAL:540,HOTSPOT:540,RECOVERY:540",
+    "background": {
+      "hot_site": "LOCAL",
+      "other_sites": [
+        "NEIGHBOR",
+        "CORE"
+      ],
+      "task_profile": "mmtc",
+      "cpu_ms": 50,
+      "payload_bytes": 0,
+      "resp_bytes": 0
+    },
+    "latency_signal": "tcp_connect_min",
+    "base_seed": 20261107,
+    "profiles": {
+      "mmtc": {
+        "fg_rps": 27.0,
+        "workload": {
+          "task_profile": "mmtc",
+          "cpu_ms": 2,
+          "payload_bytes": 64,
+          "resp_bytes": 64,
+          "slo_ms": 75,
+          "slo_target_pct": null
+        }
+      },
+      "urllc": {
+        "fg_rps": 17.0,
+        "workload": {
+          "task_profile": "urllc",
+          "cpu_ms": 5,
+          "payload_bytes": 256,
+          "resp_bytes": 256,
+          "slo_ms": 84,
+          "slo_target_pct": null
+        }
+      },
+      "embb": {
+        "fg_rps": 2.0,
+        "workload": {
+          "task_profile": "mmtc",
+          "cpu_ms": 68,
+          "payload_bytes": 33300,
+          "resp_bytes": 256,
+          "slo_ms": 373,
+          "slo_target_pct": null
+        }
+      }
+    },
+    "profile_order_in_session": [
+      "mmtc",
+      "urllc",
+      "embb"
+    ],
+    "bg_total_rps_note": "per case, in scenarios (ratio 90); background cpu_ms 50 nominal, 0.0515 core*s measured",
+    "readiness_probe": "profile-svc-* GET /health period 5 s, timeout 20 s, failureThreshold 3 (deployment/profile-svc-draft.yaml, applied 23 Nov 09:50Z)"
+  },
+  "scenarios": {
+    "r90_s1": {
+      "ratio": "NORMAL/RECOVERY 30:30:30, HOTSPOT 70:10:10 (LOCAL:NEIGHBOR:CORE), 70u = 1.01 core, u = 0.01443 core",
+      "role": "main, H1 confirmatory, URLLC only from the 27 Nov 2026 amendment (one test, no Holm); mMTC/eMBB r100-r102 appendix, descriptive",
+      "per_profile": {
+        "urllc": {
+          "bg_total_rps": 23.15,
+          "hot_share": "WARMUP:27.4,NORMAL:27.4,HOTSPOT:75.8,RECOVERY:27.4"
+        },
+        "embb": {
+          "bg_total_rps": 22.47,
+          "hot_share": "WARMUP:25.2,NORMAL:25.2,HOTSPOT:75.1,RECOVERY:25.2"
+        },
+        "mmtc": {
+          "bg_total_rps": 22.81,
+          "hot_share": "WARMUP:26.3,NORMAL:26.3,HOTSPOT:75.4,RECOVERY:26.3"
+        }
+      },
+      "replications": [
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        108
+      ]
+    },
+    "r90_s2": {
+      "ratio": "as r90_s1; foreground mixed 30:30:30 (a third of each single-profile rate), one route for all profiles",
+      "role": "main, H2 confirmatory (Holm over 3 profiles), judged per profile on split_mixed_run.py parts",
+      "mix": {
+        "urllc": 5.67,
+        "embb": 0.67,
+        "mmtc": 9.0
+      },
+      "bg_total_rps": 22.81,
+      "hot_share": "WARMUP:26.3,NORMAL:26.3,HOTSPOT:75.4,RECOVERY:26.3",
+      "replications": [
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        108
+      ]
+    }
+  },
+  "reserve_replications": [
+    109,
+    110,
+    111,
+    112,
+    113
+  ],
+  "evaluators": {
+    "main": "tools/tahap_c/evaluate_s1.py (S1, ED V5/V6 from the paired SL)",
+    "sensitivity": "tools/tahap_c/evaluate.py (tahap-c-v8, unchanged)"
+  },
+  "analysis": [
+    "python tools/tahap_c/analyze_r90.py --validity paired-sl results/main/analysis/s1 results/main/runs",
+    "python tools/tahap_c/analyze_r90.py --validity per-run results/main/analysis/per-run results/main/runs",
+    "python tools/tahap_c/slo_sensitivity.py results/main/analysis/slo-sensitivity results/main/runs"
+  ],
+  "files": {
+    "controller/controller.py": "92f3bbc4dffe4a1957819597ca3956d88b7228f11c2f4a2476757d11e8d9a41a",
+    "controller/experiment_logger.py": "dfcc4028b7f51607af1e5765f47a5a557442cab447cc768ce011826d00c49a79",
+    "controller/kubernetes_cpu.py": "9e9d499ea85a5ab165384df193f462f999314706849d5b7337303c1c7a08a6f8",
+    "controller/offline.py": "35edc38049d5b38bd8e45cab23b269e65970d522e83eea3c03f4a4c647ef2792",
+    "controller/parameter-policy.json": "a04aa2ec6011b07d6d9df3dca0b527b1f900483bc1edf6bff6f8656fe2a0255f",
+    "controller/mec_dns_isolated.py": "d2043acb9ba3ccddef1b6b43fb8d79405ac0123fe88e15cdf3d4c05aaf15cffc",
+    "integration/real_wsm_dns_detect_bridge.py": "eea175641536c06a09113250db44b5a3928a7e2ba523cab459b1fa00b6ed5db6",
+    "integration/isolated_wsm_dns_integration_test.py": "b567b12031d27fd8a8916c421824f2600d6a521ccea9edf04c81772de4fe8f4e",
+    "tools/logschema/schema.py": "6c50847a3d4df5d8de7be7e4815e2506f51efdf8b9b6e19dbc4a80783585c354",
+    "tools/shadow/wsm_prelim_gnb2_runner.py": "b2e0a1dafd95af33a7ea8ca9d84a964a974a4284a47488de0bac6836179115fe",
+    "tools/shadow/wsm_prelim_core_gateway.py": "10860953b62b47c6773b161050a6e0d61e7aa57faa5a561e6e21af22466ea3de",
+    "tools/shadow/profile-svc-target.json": "862cf8756b96fdb5c7fe95ad9b7f60c02fe110caa70bcb48c5c0601af4daed66",
+    "controller/service-target.json": "6fd19d57656e10b14341a250b6474651496e24ee52376ec24caae977a8e0f43f",
+    "tools/pod/unpack.py": "631516db3e69ca88506e935e2fb667ad5f518667d0756fec9c2613f29f9af8b6",
+    "tools/pod/wsm_pod_controller.py": "e88e766f497dabb482ed73b9973c446fced22acf76dbe3938953a22b5c2bdd78",
+    "tools/pod/wsm_pod_probe.py": "5ab682d26aef551b9823d8e4056d271d7ac4b9a093c8bc4142e55682a0dbd4e9",
+    "tools/pod/wsm_pod_dns.py": "7acd63d61beb260720d0f3d653b9050f7e7254a46981ffa0ff3ad4b1333ffa07",
+    "tools/pod/wsm_pod_traffic.py": "ce544ca4e03fa405d0a46b80ccce29ed1dec4da1abeea92769df87fb5495e4ec",
+    "tools/pod/build_code_configmap.py": "a4f67183a4bff8d1e26ca8c9b019a3169916c9c0ab6f9e527c6d0baa908ca747",
+    "tools/pod/pod-run.sh": "da4bf6ac4ccfafd6d757f9ce439898970884f652e339dc5b57d45135d55774ca",
+    "tools/pod/main-session.sh": "635b830a223091f37cbf658ea267486306a16a2a7f0d9026e1b7c440f5e2af98",
+    "tools/pod/merge_run.py": "72ef1715849152f8abfcdeb361c81bcdf616d41519b3798a0df9297a0f6c5f27",
+    "tools/tahap_c/watchdog.sh": "084c6404e0ace3d4b097e1f3cdfcabe7a28abf47173d0e39e5efff23138ceb0b",
+    "tools/tahap_c/guard.sh": "69004ed65bec3b5030f063c33f534afcec0e4196927c9b62a0a51f5a401338fb",
+    "tools/tahap_c/evaluate.py": "2a7b633734305d56f27cb36b22f17f760aec303b5c286be10da6064d2b9377fd",
+    "tools/tahap_c/evaluate_s1.py": "842d71a68703bb7adbae7a5ba23d24c4f67dfc24f61424708598de1249dae4b9",
+    "tools/logschema/recompute.py": "473ca58e960ea50167a8aaa6c0679fb6ac53c06fa0c1ff8994ea553065c80721",
+    "tools/tahap_c/profile_check.py": "0e1e3c450561f8822a2a2c062ee8a624f278e11a969ed350952b1487284ba02c",
+    "tools/tahap_c/raw_gate_replay.py": "5fa56577fb016b0e4c8083e2020f0f8e02c505f629dd3fbb8d467c474fd750b6",
+    "tools/tahap_c/analyze_main.py": "bc7821d38263f7458c565f6c28f8cff8c9a924843be0cb3a52225560e0fdae5f",
+    "tools/tahap_c/analyze_s1.py": "3ce770f326b58c0a7b58f0a30ec765fd522827f34acd94a2ec63440970146ea4",
+    "tools/tahap_c/s1_reeval.py": "49fc28b45521c8780695e820f391e7e9e3ba790ebd2810970d0118db654792b2",
+    "tools/tahap_c/plot_calibration.py": "22e7f04e2dda6f140cb80e52e45ca3a44df0be8bcd8e8aad52ffc91822f55b77",
+    "tools/tahap_c/pair_equivalence_audit.py": "fa3c8e91c5b20cf41a54e96b0666727f758c0487d46a4317c08dcaead38ad8eb",
+    "tools/tahap_c/seed_screen.py": "d1d72b71366a8acc64e04c2dbde4ee8db08b6adc5fe4342cb085fbbcdc3687c6",
+    "docs/praregistrasi-eksperimen-utama.md": "eb213cfa0c4d2823e7afaad131e7fb010c85ca6f3a68080e45dede69d814678f",
+    "docs/S1_Evaluator_Amendment.md": "f718882207274d46fe1228f801b8df2c70d5d0b91f2461a499bfddfbfc0820da",
+    "experiments/config/ratio90-design.json": "4d7d725ace476a506a082f004110c3a7aa5091628da606b65b112c677db543c4",
+    "tools/pod/main-session-r90.sh": "1a9ae505684463b2ea5e793f0cedab67e60c83fd7f6bf17e39dd0e8091a555b6",
+    "tools/pod/split_mixed_run.py": "33ac925474f3601d5039cfc0f4f156421eb4caf9234086ee6a602595a4507900",
+    "tools/tahap_c/freeze_check.py": "dec21552aae01345ca622d594e73da2f5037645511f16a4caaf22b77d655cd64",
+    "tools/tahap_c/analyze_r90.py": "2c150604385e95072a1c5b5f420cb1c8283f3954a11678876b88c64898ab55b3",
+    "tools/tahap_c/seed_screen_ratio90.py": "c79804654b0190147e8112c83b6ae43974955063e0e5cb09bb640e56ada74e6b",
+    "tools/tahap_c/plot_destination_share.py": "bd59f7d552405a786c9c61b586c8ed0bec6b5ff6fa766d9990fe32d767b3f8ca",
+    "deployment/profile-svc-draft.yaml": "d9d1414d4da1bc19d90db69bee88f6d5b141c4569d3b2f95ef43ebe65c3a33ea",
+    "tools/tahap_c/slo_sensitivity.py": "7130c1072b2c072f8c716cb392313de1beaf87d96b8ed1e0aea1c1e07aa0fd28",
+    "tools/tahap_c/plot_offload_direction.py": "74a48ffa9ee575046d430a47b0a743cd4d59aa8c0f31322f2ba6e59e7f101b66"
+  },
+  "session": "one replication per session: S1 urllc, S2 mixed (design session_order, from the 27 Nov 2026 amendment; r100-r102 ran S1 mmtc, urllc, embb, S2 mixed), tools/pod/main-session-r90.sh REP; reserve rule in preregistration section 3 item 5"
+}

@@ -1,0 +1,72 @@
+{
+  "_status": "v7 candidate (2026-11-12, controller policy v6): copy of profile-svc-target-3p.json with latency_signal tcp_connect_min (min TCP connect time of the /health probes as RTT). Every other value is identical to the 3p target except urllc/mmtc slo_ms; urllc/mmtc values stay CANDIDATE, NOT VALIDATED. slo_ms urllc 84 and mmtc 75 set 2026-11-13 by the policy slo_rule (2 x p95 NORMAL of the v7 SL runs r32-sl 42.129 ms and r42-sl 37.393 ms, rounded); proposed, pending supervisor approval (docs/tahap-c-plan-v7.md).",
+  "namespace": "mec-task-offloading",
+  "container": "profile-svc",
+  "cpu_limit_cores": 1.0,
+  "cpu_capacity_policy": "POD_LIMIT_1_CORE",
+  "port": 8080,
+  "task_method": "POST",
+  "task_path": "/task",
+  "health_path": "/health",
+  "latency_signal": "tcp_connect_min",
+  "probe_spread_s": 12,
+  "weights": {
+    "latency": 0.5,
+    "cpu": 0.5
+  },
+  "destinations": {
+    "LOCAL": {
+      "host": "172.18.100.48",
+      "deployment": "profile-svc-gnb2",
+      "node": "gnb-2"
+    },
+    "NEIGHBOR": {
+      "host": "172.18.106.190",
+      "deployment": "profile-svc-gnb3",
+      "node": "gnb-3"
+    },
+    "CORE": {
+      "host": "172.18.56.128",
+      "deployment": "profile-svc-core",
+      "node": "core-5g"
+    }
+  },
+  "base_seed": 20261107,
+  "background": {
+    "hot_site": "LOCAL",
+    "other_sites": [
+      "NEIGHBOR",
+      "CORE"
+    ],
+    "task_profile": "mmtc",
+    "cpu_ms": 50,
+    "payload_bytes": 0,
+    "resp_bytes": 0
+  },
+  "workloads": {
+    "urllc": {
+      "task_profile": "urllc",
+      "cpu_ms": 5,
+      "payload_bytes": 256,
+      "resp_bytes": 256,
+      "slo_ms": 84,
+      "slo_target_pct": null
+    },
+    "embb": {
+      "task_profile": "mmtc",
+      "cpu_ms": 68,
+      "payload_bytes": 33300,
+      "resp_bytes": 256,
+      "slo_ms": 373,
+      "slo_target_pct": null
+    },
+    "mmtc": {
+      "task_profile": "mmtc",
+      "cpu_ms": 2,
+      "payload_bytes": 64,
+      "resp_bytes": 64,
+      "slo_ms": 75,
+      "slo_target_pct": null
+    }
+  }
+}

@@ -1,0 +1,52 @@
+# Isolated DNS in Pod form on gnb-2.
+# Listens on the gnb-2 loopback 127.0.0.1:15353 like the runner's DNS, so it must never run together with
+# wsm_prelim_gnb2_runner.py (one of them fails to bind). Not the shared mec-dns-v2 and not its ConfigMaps.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mec-wsm-dns
+  namespace: mec-task-offloading
+  labels: {app.kubernetes.io/part-of: mec-wsm, app.kubernetes.io/version: v8}
+spec:
+  replicas: 0
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: mec-wsm-dns}
+  template:
+    metadata:
+      labels: {app: mec-wsm-dns, app.kubernetes.io/part-of: mec-wsm, app.kubernetes.io/version: v8}
+    spec:
+      hostNetwork: true  # host loopback: the traffic generator on gnb-2 queries 127.0.0.1:15353 as before
+      serviceAccountName: mec-wsm-edge
+      nodeSelector:
+        kubernetes.io/hostname: gnb-2
+      containers:
+      - name: dns
+        image: 10.34.211.140:30500/mec-lb-controller@sha256:c45df6ff4e9a4e959e9d0c56fed1761e4814b11113a79356ff446dd25fab6347  # image of the original controller, Python 3.11.16
+        imagePullPolicy: IfNotPresent
+        command:
+        - sh
+        - -c
+        - python3 /bundle/tools__pod__unpack.py /bundle /app && exec python3 -u /app/tools/pod/wsm_pod_dns.py
+        env:
+        - {name: PYTHONDONTWRITEBYTECODE, value: "1"}
+        - {name: ROUTING_FILE, value: /run/mec-wsm/routing.txt}
+        readinessProbe:  # binds 127.0.0.1 only, so the kubelet cannot use tcpSocket on the node IP
+          exec:
+            command: [python3, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:18766/state', timeout=2)"]
+          periodSeconds: 10
+        resources:
+          requests: {cpu: 50m, memory: 32Mi}
+          limits: {cpu: 500m, memory: 128Mi}
+        securityContext: {runAsUser: 65534, runAsGroup: 65534, allowPrivilegeEscalation: false, readOnlyRootFilesystem: true}  # image runs as root; these Pods need no root
+        volumeMounts:
+        - {name: bundle, mountPath: /bundle, readOnly: true}
+        - {name: app, mountPath: /app}
+        - {name: run, mountPath: /run/mec-wsm}
+      volumes:
+      - name: bundle
+        configMap: {name: mec-wsm-code}
+      - name: app
+        emptyDir: {}
+      - name: run
+        emptyDir: {}

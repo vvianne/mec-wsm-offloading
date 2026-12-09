@@ -1,0 +1,7 @@
+# Namespace for every research object.
+# No pod-security labels: probe and DNS Pods need hostNetwork, the controller a hostPath.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: mec-task-offloading
+  labels: {app.kubernetes.io/part-of: mec-wsm}

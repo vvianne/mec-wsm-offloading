@@ -1,0 +1,25 @@
+# Routing state written by the controller (PATCH) and read by the isolated DNS Pod. Used instead of
+# the original's shared mec-dns-profile-<profile>-test ConfigMaps in open5gs; those are not touched.
+# Empty state.json: the DNS Pod answers nothing until the controller has written a valid state.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mec-wsm-routing
+  namespace: mec-task-offloading
+  labels: {app.kubernetes.io/part-of: mec-wsm, app.kubernetes.io/version: v8}
+data:
+  state.json: ""
+---
+# One run per controller start. The operator edits this before scaling the controller to 1.
+# run_id is also the output directory on core (/var/lib/mec-wsm/runs/<run_id>); an existing one is never reused.
+# Values below are placeholders; armed=false keeps the controller idle.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mec-wsm-run
+  namespace: mec-task-offloading
+  labels: {app.kubernetes.io/part-of: mec-wsm, app.kubernetes.io/version: v8}
+data:
+  run.json: |
+    {"armed": false, "run_id": "20261116T000000Z", "profile": "mmtc", "method": "ED_DIAGNOSTIC",
+     "cycles": 200, "max_attempts": 250, "health_samples": 5, "deadline_utc": "2026-11-16T00:42:00Z"}

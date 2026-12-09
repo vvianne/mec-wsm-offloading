@@ -1,0 +1,51 @@
+# Latency probe in Pod form on gnb-2.
+# Same pattern as the original mec-latency-probe Pod (default namespace, node ueransim, hostNetwork, port 18081):
+# an HTTP endpoint on the edge node pulled by the core controller. New name, new port 18082 (hostNetwork ports
+# are node ports, so it never collides with the original's 18081); the original Pod is not used or changed.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mec-wsm-probe
+  namespace: mec-task-offloading
+  labels: {app.kubernetes.io/part-of: mec-wsm, app.kubernetes.io/version: v8}
+spec:
+  replicas: 0
+  strategy: {type: Recreate}  # hostNetwork port: the old Pod must be gone before the new one binds
+  selector:
+    matchLabels: {app: mec-wsm-probe}
+  template:
+    metadata:
+      labels: {app: mec-wsm-probe, app.kubernetes.io/part-of: mec-wsm, app.kubernetes.io/version: v8}
+    spec:
+      hostNetwork: true  # probes leave from the gnb-2 host network, as the runner's do
+      automountServiceAccountToken: false  # no API access needed
+      nodeSelector:
+        kubernetes.io/hostname: gnb-2
+      containers:
+      - name: probe
+        image: 10.34.211.140:30500/mec-lb-controller@sha256:c45df6ff4e9a4e959e9d0c56fed1761e4814b11113a79356ff446dd25fab6347  # image of the original controller, Python 3.11.16
+        imagePullPolicy: IfNotPresent
+        command:
+        - sh
+        - -c
+        - python3 /bundle/tools__pod__unpack.py /bundle /app && exec python3 -u /app/tools/pod/wsm_pod_probe.py
+        env:
+        - {name: PYTHONDONTWRITEBYTECODE, value: "1"}
+        - {name: PROBE_PORT, value: "18082"}
+        - name: HOST_IP  # bind the node IP only, never 0.0.0.0
+          valueFrom: {fieldRef: {fieldPath: status.hostIP}}
+        readinessProbe:
+          tcpSocket: {port: 18082}
+          periodSeconds: 10
+        resources:
+          requests: {cpu: 50m, memory: 32Mi}
+          limits: {cpu: 500m, memory: 128Mi}
+        securityContext: {runAsUser: 65534, runAsGroup: 65534, allowPrivilegeEscalation: false, readOnlyRootFilesystem: true}  # image runs as root; these Pods need no root
+        volumeMounts:
+        - {name: bundle, mountPath: /bundle, readOnly: true}
+        - {name: app, mountPath: /app}
+      volumes:
+      - name: bundle
+        configMap: {name: mec-wsm-code}
+      - name: app
+        emptyDir: {}

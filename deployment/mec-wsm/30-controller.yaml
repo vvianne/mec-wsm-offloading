@@ -1,0 +1,48 @@
+# WSM controller in Pod form on core-5g.
+# Same form as the original mec-offload-controller-profile-runtime-v1 (Deployment, nodeSelector site=core,
+# code from a ConfigMap, replicas 0), but a new object in mec-task-offloading. The original is not changed.
+# Code: ConfigMap mec-wsm-code from tools/pod/build_code_configmap.py (generated/05-code-configmap.json).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mec-wsm-controller
+  namespace: mec-task-offloading
+  labels: {app.kubernetes.io/part-of: mec-wsm, app.kubernetes.io/version: v8}
+spec:
+  replicas: 0  # operator scales to 1 for one run and back to 0 afterwards
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: mec-wsm-controller}
+  template:
+    metadata:
+      labels: {app: mec-wsm-controller, app.kubernetes.io/part-of: mec-wsm, app.kubernetes.io/version: v8}
+    spec:
+      serviceAccountName: mec-wsm-controller
+      nodeSelector:
+        site: core  # node label of core-5g
+      containers:
+      - name: controller
+        image: 10.34.211.140:30500/mec-lb-controller@sha256:c45df6ff4e9a4e959e9d0c56fed1761e4814b11113a79356ff446dd25fab6347  # image of the original controller, pinned by digest
+        imagePullPolicy: IfNotPresent
+        command:
+        - sh
+        - -c
+        - python3 /bundle/tools__pod__unpack.py /bundle /app && exec python3 -u /app/tools/pod/wsm_pod_controller.py
+        env:
+        - {name: PYTHONDONTWRITEBYTECODE, value: "1"}
+        - {name: OUT_BASE, value: /var/lib/mec-wsm/runs}
+        - {name: PROBE_PORT, value: "18082"}
+        resources:
+          requests: {cpu: 100m, memory: 64Mi}
+          limits: {cpu: 500m, memory: 256Mi}
+        volumeMounts:
+        - {name: bundle, mountPath: /bundle, readOnly: true}
+        - {name: app, mountPath: /app}
+        - {name: out, mountPath: /var/lib/mec-wsm}
+      volumes:
+      - name: bundle
+        configMap: {name: mec-wsm-code}
+      - name: app
+        emptyDir: {}
+      - name: out  # run logs survive a Pod restart; copied to the laptop over SSH to core
+        hostPath: {path: /var/lib/mec-wsm, type: DirectoryOrCreate}

@@ -1,0 +1,26 @@
+{
+  "_status": "embb and background values frozen 2026-11-09 for the pilot from results/unified-cal-20261109 (trial ed3-bal-bg16). slo_ms is provisional (2 x p95 of NORMAL) and slo_target_pct is undecided. urllc and mmtc stay null; the runner refuses a profile with null workload values. probe_spread_s 12 added 2026-11-10 (tahap-c-v3, docs/tahap-c-plan-v3.md), not yet calibrated.",
+  "namespace": "mec-task-offloading",
+  "container": "profile-svc",
+  "cpu_limit_cores": 1.0,
+  "cpu_capacity_policy": "POD_LIMIT_1_CORE",
+  "port": 8080,
+  "task_method": "POST",
+  "task_path": "/task",
+  "health_path": "/health",
+  "latency_signal": "health",
+  "probe_spread_s": 12,
+  "weights": {"latency": 0.5, "cpu": 0.5},
+  "destinations": {
+    "LOCAL": {"host": "172.18.100.48", "deployment": "profile-svc-gnb2", "node": "gnb-2"},
+    "NEIGHBOR": {"host": "172.18.106.190", "deployment": "profile-svc-gnb3", "node": "gnb-3"},
+    "CORE": {"host": "172.18.56.128", "deployment": "profile-svc-core", "node": "core-5g"}
+  },
+  "base_seed": 20261107,
+  "background": {"hot_site": "LOCAL", "other_sites": ["NEIGHBOR", "CORE"], "task_profile": "mmtc", "cpu_ms": 50, "payload_bytes": 0, "resp_bytes": 0},
+  "workloads": {
+    "urllc": {"task_profile": "urllc", "cpu_ms": null, "payload_bytes": null, "resp_bytes": null, "slo_ms": null, "slo_target_pct": null},
+    "embb": {"task_profile": "mmtc", "cpu_ms": 68, "payload_bytes": 33300, "resp_bytes": 256, "slo_ms": 373, "slo_target_pct": null},
+    "mmtc": {"task_profile": "mmtc", "cpu_ms": null, "payload_bytes": null, "resp_bytes": null, "slo_ms": null, "slo_target_pct": null}
+  }
+}

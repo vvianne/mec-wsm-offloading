@@ -1,0 +1,15 @@
+{
+  "_status": "DRAFT 23 Nov 2026: ratio-90 option B design for the main experiment. Not frozen. main-session-r90.sh refuses real runs until this file is listed in experiments/config/main-experiment-freeze.json (re-freeze after the supervisor confirms scenarios S1 + S2).",
+  "source": "docs/draf/desain-rasio-90-20261123.md section 8; seeds: results/seed-screen-ratio90-20261123; replications: docs/draf/rencana-replikasi-r90-20261123.md",
+  "schedule": "WARMUP:180,NORMAL:540,HOTSPOT:540,RECOVERY:540",
+  "unit_core": 0.01443,
+  "cases": {
+    "mmtc": {"scenario": "S1", "profile": "mmtc", "fg": "27", "bg_total_rps": 22.81, "normal_share": 26.3, "hot_share": 75.4},
+    "urllc": {"scenario": "S1", "profile": "urllc", "fg": "17", "bg_total_rps": 23.15, "normal_share": 27.4, "hot_share": 75.8},
+    "embb": {"scenario": "S1", "profile": "embb", "fg": "2", "bg_total_rps": 22.47, "normal_share": 25.2, "hot_share": 75.1},
+    "mixed": {"scenario": "S2", "profile": "mixed", "fg": "urllc:5.67,embb:0.67,mmtc:9", "bg_total_rps": 22.81, "normal_share": 26.3, "hot_share": 75.4}
+  },
+  "session_order": ["urllc", "mixed"],
+  "replications": [100, 101, 102, 103, 104, 105, 108],
+  "reserve_replications": [109, 110, 111, 112, 113]
+}
