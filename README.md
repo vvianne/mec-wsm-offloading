@@ -181,6 +181,18 @@ integration/
                              resolver dan uji integrasi DNS->HTTP yang dipakai ulang oleh runner
 ```
 
+### Catatan penamaan folder
+
+Nama folder tidak diubah karena path-nya tercatat di `main-experiment-freeze.json`. Selama nama tetap,
+`freeze_check.py` bisa memastikan file di repo ini sama dengan yang dipakai saat eksperimen.
+
+- `tools/pod/` dan `tools/shadow/` berisi kode yang berjalan di Pod dan di host `gnb-2`, bukan hanya alat bantu.
+  Nama `shadow` dan `prelim` dari uji pendahuluan, waktu kode ini masih dijalankan langsung di host dan
+  keputusannya hanya dicatat tanpa mengubah rute DNS.
+- `tools/tahap_c/` berisi evaluator dan pengaman eksperimen. Tahap C adalah tahap kalibrasi sebelum eksperimen
+  utama, tempat kebijakan kontroler disetel dari v1 sampai v8. Label `tahap-c-v8` dan file
+  `tahap_c_verdict.json` di hasil run berasal dari tahap ini.
+
 ## Prasyarat
 
 **Testbed**
