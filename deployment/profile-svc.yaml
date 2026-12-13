@@ -1,0 +1,137 @@
+# profile-svc at the three sites: LOCAL = gnb-2, NEIGHBOR = gnb-3, CORE = core-5g.
+# Request = limit = 1 core at every site, so CPU utilization saturates at 1.0.
+# The image digest and registry belong to the testbed; build workload/profile-svc for another cluster.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: profile-svc-gnb2
+  namespace: mec-task-offloading
+  labels: {app: profile-svc, variant: gnb2}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: profile-svc, variant: gnb2}
+  template:
+    metadata:
+      labels: {app: profile-svc, variant: gnb2}
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: gnb-2
+      containers:
+        - name: profile-svc
+          image: 10.34.211.140:30500/profile-svc@sha256:63712dad73e1a7925660d6a320637174465d58bcdf1438dbcbea9420039204ee
+          imagePullPolicy: IfNotPresent
+          env:
+            - {name: BACKEND_ID, value: profile-svc-gnb2}
+          ports:
+            - containerPort: 8080
+          resources:
+            requests: {cpu: "1", memory: "128Mi"}
+            limits: {cpu: "1", memory: "512Mi"}
+          readinessProbe:
+            httpGet: {path: /health, port: 8080}
+            initialDelaySeconds: 3
+            periodSeconds: 5
+            timeoutSeconds: 20  # at ~1 core a queued /health takes longer than the default 1 s
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: profile-svc-gnb2
+  namespace: mec-task-offloading
+  labels: {app: profile-svc, variant: gnb2}
+spec:
+  type: ClusterIP
+  selector: {app: profile-svc, variant: gnb2}
+  ports:
+    - {port: 8080, targetPort: 8080}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: profile-svc-gnb3
+  namespace: mec-task-offloading
+  labels: {app: profile-svc, variant: gnb3}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: profile-svc, variant: gnb3}
+  template:
+    metadata:
+      labels: {app: profile-svc, variant: gnb3}
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: gnb-3
+      containers:
+        - name: profile-svc
+          image: 10.34.211.140:30500/profile-svc@sha256:63712dad73e1a7925660d6a320637174465d58bcdf1438dbcbea9420039204ee
+          imagePullPolicy: IfNotPresent
+          env:
+            - {name: BACKEND_ID, value: profile-svc-gnb3}
+          ports:
+            - containerPort: 8080
+          resources:
+            requests: {cpu: "1", memory: "128Mi"}
+            limits: {cpu: "1", memory: "512Mi"}
+          readinessProbe:
+            httpGet: {path: /health, port: 8080}
+            initialDelaySeconds: 3
+            periodSeconds: 5
+            timeoutSeconds: 20  # at ~1 core a queued /health takes longer than the default 1 s
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: profile-svc-gnb3
+  namespace: mec-task-offloading
+  labels: {app: profile-svc, variant: gnb3}
+spec:
+  type: ClusterIP
+  selector: {app: profile-svc, variant: gnb3}
+  ports:
+    - {port: 8080, targetPort: 8080}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: profile-svc-core
+  namespace: mec-task-offloading
+  labels: {app: profile-svc, variant: core}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: profile-svc, variant: core}
+  template:
+    metadata:
+      labels: {app: profile-svc, variant: core}
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: core-5g
+      containers:
+        - name: profile-svc
+          image: 10.34.211.140:30500/profile-svc@sha256:63712dad73e1a7925660d6a320637174465d58bcdf1438dbcbea9420039204ee
+          imagePullPolicy: IfNotPresent
+          env:
+            - {name: BACKEND_ID, value: profile-svc-core}
+          ports:
+            - containerPort: 8080
+          resources:
+            requests: {cpu: "1", memory: "128Mi"}
+            limits: {cpu: "1", memory: "512Mi"}
+          readinessProbe:
+            httpGet: {path: /health, port: 8080}
+            initialDelaySeconds: 3
+            periodSeconds: 5
+            timeoutSeconds: 20  # at ~1 core a queued /health takes longer than the default 1 s
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: profile-svc-core
+  namespace: mec-task-offloading
+  labels: {app: profile-svc, variant: core}
+spec:
+  type: ClusterIP
+  selector: {app: profile-svc, variant: core}
+  ports:
+    - {port: 8080, targetPort: 8080}

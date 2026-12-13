@@ -1,0 +1,70 @@
+{
+  "version": "v4",
+  "status": "CALIBRATION_TAHAP_C_V5",
+  "note": "v3 with delta_abs 0.15 (docs/tahap-c-plan-v5.md). Every other value unchanged from v3.",
+  "interval_s": 15,
+  "min_dwell_s": 60,
+  "hysteresis": 0.2,
+  "confirm_cycles": 3,
+  "ewma_alpha": 0.3,
+  "ewma_object": "cost",
+  "cpu_limit_cores": 1.0,
+  "lat_ref_ms": 30.0,
+  "epsilon_tie": 0.0,
+  "delta_abs": 0.15,
+  "delta_abs_evidence": {
+    "rule": "switch only if cost(current) - cost(candidate) >= delta_abs, in addition to hysteresis",
+    "why_0_15": "v4 calibration: foreground self-cost p90 up to 0.126 (latency term), and two consecutive high /health medians in NORMAL reach an EWMA gap of ~0.19 that decays below 0.15 by the third confirmation cycle. RECOVERY need not return to LOCAL, so the 2s = 0.136 upper bound no longer applies.",
+    "data": "docs/tahap-c-plan-v4.md (Hasil kalibrasi v4), results/unified-cal-20261110-v4"
+  },
+  "weight_config_id": "profile-weight-cycle-v2",
+  "legacy_weights": {
+    "latency": 0.5,
+    "cpu": 0.5
+  },
+  "profile_weights": {
+    "urllc": {
+      "latency": 0.8,
+      "cpu": 0.2
+    },
+    "embb": {
+      "latency": 0.5,
+      "cpu": 0.5
+    },
+    "mmtc": {
+      "latency": 0.3,
+      "cpu": 0.7
+    }
+  },
+  "weight_evidence": {
+    "method": "counterfactual replay + hold-out, docs/metodologi-penentuan-bobot-profil.md",
+    "data": [
+      "results/pilot-w2100-r1",
+      "results/pilot-w2100-r2",
+      "results/sensitivity-20261107"
+    ],
+    "p95_plateau_cross_variant": {
+      "urllc": [
+        0.65,
+        0.8
+      ],
+      "embb": [
+        0.25,
+        0.65
+      ],
+      "mmtc": [
+        0.2,
+        0.6
+      ]
+    },
+    "decision": "no evidence to change default weights"
+  },
+  "weight_constraints": {
+    "w_latency_max": 0.8,
+    "reason": "w_latency 0.95 worse on p95 regret in 10/10 scenarios"
+  },
+  "slo_rule": {
+    "definition": "2 x p95 best destination without hotspot",
+    "status": "POST_HOC_NOT_FROZEN"
+  }
+}

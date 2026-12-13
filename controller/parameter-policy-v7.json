@@ -1,0 +1,94 @@
+{
+  "version": "v7",
+  "status": "CALIBRATION_TAHAP_C_V8_CANDIDATE",
+  "note": "Changed from v6: confirm_rule same_candidate -> any_candidate (docs/tahap-c-plan-v8.md, decided 16 Nov 2026 as default unless the supervisor objects). Every other value unchanged from v6, including confirm_cycles 3.",
+  "latency_signal": "tcp_connect_min",
+  "interval_s": 15,
+  "min_dwell_s": 60,
+  "hysteresis": 0.2,
+  "confirm_cycles": 3,
+  "confirm_rule": "any_candidate",
+  "confirm_rule_evidence": {
+    "rule": "confirm_cycles counts consecutive cycles in which a site other than the current one is the EWMA candidate and passes hysteresis, delta_abs and eps_raw, whichever site it is; the switch goes to that cycle's candidate. same_candidate (policy <= v6) restarted the count whenever the candidate changed",
+    "why": "NEIGHBOR and CORE carry the same background load, so their costs stay near-tied; a NEIGHBOR/CORE candidate flip reset confirmation and delayed leaving LOCAL (3 of 6 hot65 pilot runs, 1 of 6 v7 calibration runs at 90 %, smallest C2 margin 0.04 s in embb-r50-sl)",
+    "replay": "tools/tahap_c/v8_confirm_replay.py on the 12 runs: only the 4 runs with a flip change, leaving LOCAL at +75-105 s; no NORMAL switch, no flap; the other 8 identical to v7. SL replays exact, ED replays estimates",
+    "design_holdout": "design = the 12 policy-v6 runs (results/unified-cal-20261112-v7-ue, results/pilot-hot65-20261113); holdout = new Pod-form runs",
+    "data": "results/v8-confirm-replay-20261114/v8_confirm_replay.json"
+  },
+  "ewma_alpha": 0.3,
+  "ewma_object": "cost",
+  "cpu_limit_cores": 1.0,
+  "lat_ref_ms": 5.0,
+  "lat_ref_evidence": {
+    "meaning": "RTT reference: normalized RTT = min time_connect_ms of the cycle's probes / lat_ref_ms. With equal weights, k = w_comm / (w_comp * lat_ref_ms) = 0.2 per ms",
+    "why_5": "candidate chosen for the first test (12 Nov 2026). Offline window from v3-v6 logs: k <= ~0.77/ms keeps hotspot detection (C2), k >= ~0.4/ms is needed only if delta_abs stays 0.15. Replay of 8 STATIC_LOCAL runs: C1 8/8, C2 8/8, leave LOCAL after 75-120 s",
+    "data": "probe.jsonl time_connect_ms of results/unified-cal-20261110*, results/unified-cal-20261112-v6-3p"
+  },
+  "epsilon_tie": 0.0,
+  "delta_abs": 0.11,
+  "delta_abs_evidence": {
+    "rule": "switch only if cost(current) - cost(candidate) >= delta_abs, in addition to hysteresis",
+    "selection_rule": "fixed before computing: midpoint of the feasible window on the design runs (v3-v6 eMBB), rounded to 0.005; holdout (12 Nov three-profile runs) only checks it",
+    "lower_bound_0_065": "largest 3-cycle sustained EWMA gap between the foreground's remote site and the other remote site in HOTSPOT (ED runs, foreground self-load w_comp*rho); below it ED moves twice in HOTSPOT",
+    "upper_bound_0_153": "smallest 3-cycle sustained EWMA gap current remote site minus LOCAL in RECOVERY (ED runs); above it ED cannot return to LOCAL",
+    "why_not_0_15": "v5 value sits on the upper bound; holdout return gaps 0.121-0.142, replay with 0.15 does not return in the URLLC and mMTC ED runs",
+    "data": "results/unified-cal-20261110-v4..v6, results/unified-cal-20261112-v6-3p (holdout)"
+  },
+  "eps_raw": 0.05,
+  "eps_raw_evidence": {
+    "rule": "switch only if raw_cost(candidate) - min(raw_cost) <= eps_raw, where candidate is the EWMA candidate; otherwise HOLD raw_disagree and reset confirmation (like hysteresis)",
+    "selection_rule": "fixed before computing: smallest of 0.02, 0.03, 0.05, 0.08, 0.10 that is >= the largest raw gap of a legitimate move (HOTSPOT away from LOCAL, RECOVERY back to LOCAL) on the design runs",
+    "why_0_05": "largest legitimate raw gap 0.0479 (margin 0.002). 0.02 and 0.03 delay leaving LOCAL to +135 s (v6 r3-ed replay). With delta_abs 0.11 the gate never fires in the replays; it stays as a guard against a lagging EWMA",
+    "data": "results/unified-cal-20261110-v3..v6 (design), results/unified-cal-20261112-v6-3p (holdout)"
+  },
+  "weight_config_id": "profile-weight-cycle-v2",
+  "legacy_weights": {
+    "latency": 0.5,
+    "cpu": 0.5
+  },
+  "profile_weights": {
+    "urllc": {
+      "latency": 0.8,
+      "cpu": 0.2
+    },
+    "embb": {
+      "latency": 0.5,
+      "cpu": 0.5
+    },
+    "mmtc": {
+      "latency": 0.3,
+      "cpu": 0.7
+    }
+  },
+  "weight_evidence": {
+    "method": "counterfactual replay + hold-out, docs/metodologi-penentuan-bobot-profil.md",
+    "data": [
+      "results/pilot-w2100-r1",
+      "results/pilot-w2100-r2",
+      "results/sensitivity-20261107"
+    ],
+    "p95_plateau_cross_variant": {
+      "urllc": [
+        0.65,
+        0.8
+      ],
+      "embb": [
+        0.25,
+        0.65
+      ],
+      "mmtc": [
+        0.2,
+        0.6
+      ]
+    },
+    "decision": "no evidence to change default weights"
+  },
+  "weight_constraints": {
+    "w_latency_max": 0.8,
+    "reason": "w_latency 0.95 worse on p95 regret in 10/10 scenarios"
+  },
+  "slo_rule": {
+    "definition": "2 x p95 best destination without hotspot",
+    "status": "POST_HOC_NOT_FROZEN"
+  }
+}

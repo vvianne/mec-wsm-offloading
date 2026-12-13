@@ -7,8 +7,12 @@ setiap situs dan beban CPU layanan di setiap situs. Keputusan diterapkan lewat D
 `<profil>.face.mec.local.` dijawab dengan IP situs yang terpilih.
 
 Repositori ini berisi kode teknis yang dipakai pada eksperimen utama skripsi. Isinya kontroler, tiga Pod
-Kubernetes, generator trafik, skrip operasi testbed, serta evaluator per run. Hasil run, naskah, dan dokumen
-catatan tidak disertakan.
+Kubernetes, layanan uji `profile-svc`, generator trafik, skrip operasi testbed, evaluator per run, dan skrip
+statistik. Hasil run, naskah, dan dokumen catatan tidak disertakan.
+
+**Versi kode eksperimen.** Seluruh 28 run eksperimen utama memakai commit `fe13ebdcb49c` di repositori kerja. Kode di
+repositori ini berasal dari commit tersebut setelah penamaan ulang komponen (`mec-ed` menjadi `mec-wsm`) dan perapian
+komentar. Logika keputusan dan parameternya tidak berubah.
 
 ## Daftar isi
 
@@ -132,11 +136,17 @@ bisa dicocokkan dengan kebijakan yang dipakainya.
 controller/
   controller.py              WSM, EWMA, aturan seri, stabilize(); juga klien API Kubernetes in-cluster
   parameter-policy.json      semua parameter keputusan (di-hash per keputusan)
+  parameter-policy-v7.json   salinan policy eksperimen utama, dicari evaluator lewat hash di manifest run
+  parameter-policy-v4.json   policy pembanding yang dipakai raw_gate_replay.py
   service-target.json        definisi tiga situs profile-svc, port, path, sinyal latensi
   mec_dns_isolated.py        server DNS kecil (UDP+TCP) yang dipakai Pod DNS
   kubernetes_cpu.py          validasi snapshot CPU dari Metrics API
   offline.py                 replay keputusan dari fixture, tanpa jaringan
   experiment_logger.py       pencatat event
+workload/profile-svc/
+  app.py                     layanan uji: POST /task memakai CPU sesuai cpu_ms, GET /health
+  Dockerfile, requirements.txt
+deployment/profile-svc.yaml  Deployment dan Service profile-svc di ketiga situs (limit CPU 1 core)
 deployment/mec-wsm/
   00-namespace.yaml          namespace mec-task-offloading
   00-rbac.yaml               ServiceAccount + Role minimal untuk kontroler dan Pod edge
@@ -170,6 +180,9 @@ tools/tahap_c/
   profile_check.py           isolasi profil, pelanggaran SLO per fase, replay bobot
   gap_replay.py              replay kontrafaktual stabilizer pada run yang terekam
   raw_gate_replay.py         replay gerbang eps_raw
+  analyze_r90.py             statistik eksperimen utama: median selisih p95, CI BCa 95%, Wilcoxon eksak, Holm
+  analyze_main.py            fungsi statistik yang dipakai analyze_r90.py
+  plot_calibration.py        pembaca run dan grafik yang dipakai analyze_main.py (butuh matplotlib)
   freeze_check.py            cek hash file yang dibekukan dan kecocokan manifest run
   guard.sh                   guard klaster read-only di core-5g (baseline / check)
   watchdog.sh                pantau guard tiap 20 s dan hentikan generator trafik jika ada pelanggaran
@@ -199,8 +212,8 @@ Nama folder tidak diubah karena path-nya tercatat di `main-experiment-freeze.jso
 
 - Klaster K3s dengan node berlabel `site=core` (core-5g) dan node `gnb-2`, `gnb-3`, serta Metrics API aktif.
 - Deployment `profile-svc-gnb2`, `profile-svc-gnb3`, dan `profile-svc-core` di namespace `mec-task-offloading`,
-  masing-masing dengan limit CPU 1 core, `POST /task`, dan `GET /health` di port 8080. Kode layanan ini tidak
-  ada di repositori ini.
+  masing-masing dengan limit CPU 1 core, `POST /task`, dan `GET /health` di port 8080. Kodenya ada di
+  `workload/profile-svc/` dan manifestnya di `deployment/profile-svc.yaml`.
 - UERANSIM di `gnb-2` dengan interface UE `uesimtun0` yang aktif.
 - Image Python 3.11 untuk ketiga Pod. Manifest merujuk image registry lokal testbed dengan digest tetap. Ganti
   dengan image Python 3.11 milikmu jika memakai klaster lain; kode Pod hanya memakai standard library.
@@ -313,6 +326,7 @@ python -I tools/tahap_c/evaluate.py RUN_DIR         # exit 0 PASS, 1 FAIL, 2 BLO
 python -I tools/tahap_c/evaluate_s1.py ...          # evaluator S1 (validitas hotspot dari run Static Local pasangannya)
 python -I tools/tahap_c/profile_check.py report RUN_DIR
 python -I tools/tahap_c/gap_replay.py OUT.json RUN_DIR...
+python tools/tahap_c/analyze_r90.py OUT_DIR RUNS_DIR   # statistik seluruh pasangan run; butuh matplotlib
 ```
 
 Replay pada run `STATIC_LOCAL` bersifat eksak, karena inputnya tidak bergantung pada keputusan. Replay pada run
@@ -348,8 +362,8 @@ git HEAD dan mencatat sha256 tiap file di `BUNDLE.json`.
 
 ## Catatan dan keterbatasan
 
-- Repositori ini hanya berisi kode teknis. Hasil run (`results/`), naskah, dokumen desain di `docs/`, skrip
-  analisis/grafik Bab 5, dan layanan `profile-svc` tidak disertakan. Akibatnya `freeze_check.py` akan melaporkan
+- Repositori ini hanya berisi kode teknis. Hasil run (`results/`), naskah, dokumen desain di `docs/`, dan skrip
+  grafik Bab 5 tidak disertakan. Akibatnya `freeze_check.py` akan melaporkan
   file yang hilang, dan `main-session*.sh` (yang menjalankan `freeze_check` serta merujuk
   `docs/praregistrasi-eksperimen-utama.md`) tidak bisa melakukan run nyata dari repositori ini apa adanya.
   Langkah `pod-run.sh` satu per satu tetap bisa dipakai.
